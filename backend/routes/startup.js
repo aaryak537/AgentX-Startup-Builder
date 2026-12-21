@@ -2,497 +2,150 @@ const express = require("express");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { generateStartup } = require("../agents/orchestrator");
+const requireAuth = require("../middleware/requireAuth");
 
 const router = express.Router();
-
-// AI Orchestrator
-const orchestrator = require("../agents/orchestrator");
-
-// ----------------------------------------------
-// Database Folder
-// ----------------------------------------------
-
 const DATABASE_DIR = path.join(__dirname, "../database");
 const DATABASE_FILE = path.join(DATABASE_DIR, "startups.json");
 
-// Create database folder if missing
-if (!fs.existsSync(DATABASE_DIR)) {
-    fs.mkdirSync(DATABASE_DIR, { recursive: true });
-}
-
-// Create database file if missing
-if (!fs.existsSync(DATABASE_FILE)) {
-    fs.writeFileSync(DATABASE_FILE, JSON.stringify([], null, 2));
-}
-
-// ----------------------------------------------
-// Helpers
-// ----------------------------------------------
+if (!fs.existsSync(DATABASE_DIR)) fs.mkdirSync(DATABASE_DIR, { recursive: true });
+if (!fs.existsSync(DATABASE_FILE)) fs.writeFileSync(DATABASE_FILE, "[]", "utf8");
 
 function loadDatabase() {
-    try {
-        const data = fs.readFileSync(DATABASE_FILE, "utf8");
-        return JSON.parse(data);
-    } catch (err) {
-        console.error("Database Read Error:", err);
-        return [];
-    }
+    const parsed = JSON.parse(fs.readFileSync(DATABASE_FILE, "utf8"));
+    if (!Array.isArray(parsed)) throw new Error("Startup database format is invalid.");
+    return parsed;
 }
 
 function saveDatabase(data) {
-    fs.writeFileSync(
-        DATABASE_FILE,
-        JSON.stringify(data, null, 2),
-        "utf8"
-    );
-}
-
-function generateId() {
-    return crypto.randomBytes(8).toString("hex");
+    const temporaryFile = `${DATABASE_FILE}.tmp`;
+    fs.writeFileSync(temporaryFile, JSON.stringify(data, null, 2), "utf8");
+    fs.renameSync(temporaryFile, DATABASE_FILE);
 }
 
 function validatePrompt(prompt) {
-
-    if (!prompt) {
-        return "Prompt is required.";
-    }
-
-    if (typeof prompt !== "string") {
-        return "Prompt must be text.";
-    }
-
-    if (prompt.trim().length < 10) {
-        return "Prompt is too short.";
-    }
-
-    if (prompt.trim().length > 5000) {
-        return "Prompt is too long.";
-    }
-
+    if (typeof prompt !== "string") return "Prompt must be text.";
+    if (prompt.trim().length < 10) return "Prompt must contain at least 10 characters.";
+    if (prompt.trim().length > 5000) return "Prompt cannot exceed 5000 characters.";
     return null;
 }
 
-// ------------------------------------------------------
-// POST /api/startup/generate
-// ------------------------------------------------------
+function ownedStartup(database, id, uid) {
+    return database.find(item => item.id === id && item.userId === uid);
+}
 
-router.post("/generate", async (req, res) => {
+router.use(requireAuth);
 
+router.post("/generate", async (req, res, next) => {
     try {
+        const { prompt, startupIdea, category, budget, audience, location, additionalDetails } = req.body || {};
+        const idea = prompt || startupIdea;
+        const validationError = validatePrompt(idea);
+        if (validationError) return res.status(400).json({ success: false, message: validationError });
 
-        const { prompt, userId } = req.body;
-
-        const validationError = validatePrompt(prompt);
-
-        if (validationError) {
-            return res.status(400).json({
+        const generated = await generateStartup({ startupIdea: idea, category, budget, audience, location, additionalDetails });
+        if (!generated.success) {
+            return res.status(502).json({
                 success: false,
-                message: validationError
+                message: "All startup agents failed. Check AI provider configuration and server logs.",
+                generation: generated
             });
         }
 
-        console.log("Generating Startup...");
-        console.log(prompt);
-console.log("Prompt:", prompt);
-
-const startupResult = await orchestrator(prompt);
-
-console.log("AI Result:", startupResult);
-console.log("startupResult:", startupResult);
         const startup = {
-
-            id: generateId(),
-
+            id: crypto.randomBytes(12).toString("hex"),
             createdAt: new Date().toISOString(),
-
             updatedAt: new Date().toISOString(),
-
-            userId: userId || "guest",
-
-            prompt,
-
-            data: startupResult
-
+            userId: req.user.uid,
+            prompt: idea.trim(),
+            startupName: generated.results.branding || null,
+            data: generated
         };
-
         const database = loadDatabase();
-
         database.push(startup);
-
         saveDatabase(database);
-
-        return res.status(200).json({
-
-            success: true,
-
-            message: "Startup generated successfully.",
-
-            startup
-
-        });
-
-    } catch (error) {
-
-        console.error(error);
-
-        return res.status(500).json({
-
-            success: false,
-
-            message: "Failed to generate startup.",
-
-            error: error.message
-
-        });
-
-    }
-
+        return res.status(201).json({ success: true, message: "Startup generated and saved.", startup });
+    } catch (error) { next(error); }
 });
-// ======================================================
-// GET /api/startup/all
-// Returns all startups
-// ======================================================
 
-router.get("/all", (req, res) => {
-
+router.get("/all", (req, res, next) => {
     try {
+        const startups = loadDatabase()
+            .filter(item => item.userId === req.user.uid)
+            .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        res.json({ success: true, total: startups.length, startups });
+    } catch (error) { next(error); }
+});
 
-        const database = loadDatabase();
-
-        database.sort((a, b) =>
-            new Date(b.createdAt) - new Date(a.createdAt)
+router.get("/search/query", (req, res, next) => {
+    try {
+        const query = String(req.query.q || "").toLowerCase().trim();
+        if (!query) return res.status(400).json({ success: false, message: "Search query is required." });
+        const startups = loadDatabase().filter(item =>
+            item.userId === req.user.uid &&
+            ((item.prompt || "").toLowerCase().includes(query) ||
+             String(item.startupName || "").toLowerCase().includes(query))
         );
-
-        return res.status(200).json({
-
-            success: true,
-
-            total: database.length,
-
-            startups: database
-
-        });
-
-    } catch (error) {
-
-        console.error(error);
-
-        return res.status(500).json({
-
-            success: false,
-
-            message: "Unable to fetch startups.",
-
-            error: error.message
-
-        });
-
-    }
-
+        res.json({ success: true, total: startups.length, startups });
+    } catch (error) { next(error); }
 });
 
-
-// ======================================================
-// GET /api/startup/:id
-// Get single startup
-// ======================================================
-
-router.get("/:id", (req, res) => {
-
+router.get("/stats/summary", (req, res, next) => {
     try {
-
-        const id = req.params.id;
-
-        const database = loadDatabase();
-
-        const startup = database.find(item => item.id === id);
-
-        if (!startup) {
-
-            return res.status(404).json({
-
-                success: false,
-
-                message: "Startup not found."
-
-            });
-
-        }
-
-        return res.status(200).json({
-
+        const startups = loadDatabase().filter(item => item.userId === req.user.uid);
+        const today = new Date().toDateString();
+        res.json({
             success: true,
-
-            startup
-
+            stats: {
+                totalStartups: startups.length,
+                today: startups.filter(item => new Date(item.createdAt).toDateString() === today).length
+            }
         });
-
-    } catch (error) {
-
-        console.error(error);
-
-        return res.status(500).json({
-
-            success: false,
-
-            message: "Unable to fetch startup.",
-
-            error: error.message
-
-        });
-
-    }
-
+    } catch (error) { next(error); }
 });
 
-
-// ======================================================
-// PUT /api/startup/update/:id
-// Update startup
-// ======================================================
-
-router.put("/update/:id", (req, res) => {
-
+router.get("/:id", (req, res, next) => {
     try {
+        const startup = ownedStartup(loadDatabase(), req.params.id, req.user.uid);
+        if (!startup) return res.status(404).json({ success: false, message: "Startup not found." });
+        res.json({ success: true, startup });
+    } catch (error) { next(error); }
+});
 
-        const id = req.params.id;
-
-        const updates = req.body;
-
+router.put("/update/:id", (req, res, next) => {
+    try {
         const database = loadDatabase();
-
-        const index = database.findIndex(item => item.id === id);
-
-        if (index === -1) {
-
-            return res.status(404).json({
-
-                success: false,
-
-                message: "Startup not found."
-
-            });
-
+        const index = database.findIndex(item => item.id === req.params.id && item.userId === req.user.uid);
+        if (index < 0) return res.status(404).json({ success: false, message: "Startup not found." });
+        const { prompt, data } = req.body || {};
+        if (prompt !== undefined && (typeof prompt !== "string" || prompt.trim().length < 1 || prompt.length > 5000)) {
+            return res.status(400).json({ success: false, message: "Invalid prompt." });
         }
-
+        if (data !== undefined && (!data || typeof data !== "object" || Array.isArray(data))) {
+            return res.status(400).json({ success: false, message: "Startup data must be an object." });
+        }
         database[index] = {
-
             ...database[index],
-
-            ...updates,
-
+            ...(prompt !== undefined ? { prompt: prompt.trim() } : {}),
+            ...(data !== undefined ? { data } : {}),
             updatedAt: new Date().toISOString()
-
         };
-
         saveDatabase(database);
-
-        return res.status(200).json({
-
-            success: true,
-
-            message: "Startup updated successfully.",
-
-            startup: database[index]
-
-        });
-
-    } catch (error) {
-
-        console.error(error);
-
-        return res.status(500).json({
-
-            success: false,
-
-            message: "Unable to update startup.",
-
-            error: error.message
-
-        });
-
-    }
-
+        res.json({ success: true, message: "Startup updated.", startup: database[index] });
+    } catch (error) { next(error); }
 });
 
-
-// ======================================================
-// DELETE /api/startup/delete/:id
-// ======================================================
-
-router.delete("/delete/:id", (req, res) => {
-
+router.delete("/delete/:id", (req, res, next) => {
     try {
-
-        const id = req.params.id;
-
         const database = loadDatabase();
-
-        const filtered = database.filter(item => item.id !== id);
-
+        const filtered = database.filter(item => !(item.id === req.params.id && item.userId === req.user.uid));
         if (filtered.length === database.length) {
-
-            return res.status(404).json({
-
-                success: false,
-
-                message: "Startup not found."
-
-            });
-
+            return res.status(404).json({ success: false, message: "Startup not found." });
         }
-
         saveDatabase(filtered);
-
-        return res.status(200).json({
-
-            success: true,
-
-            message: "Startup deleted successfully."
-
-        });
-
-    } catch (error) {
-
-        console.error(error);
-
-        return res.status(500).json({
-
-            success: false,
-
-            message: "Unable to delete startup.",
-
-            error: error.message
-
-        });
-
-    }
-
+        res.json({ success: true, message: "Startup deleted." });
+    } catch (error) { next(error); }
 });
 
-
-// ======================================================
-// GET /api/startup/search?q=
-// ======================================================
-
-router.get("/search/query", (req, res) => {
-
-    try {
-
-        const query = (req.query.q || "").toLowerCase().trim();
-
-        if (!query) {
-
-            return res.status(400).json({
-
-                success: false,
-
-                message: "Search query is required."
-
-            });
-
-        }
-
-        const database = loadDatabase();
-
-        const results = database.filter(item => {
-
-            const prompt = (item.prompt || "").toLowerCase();
-
-            const name =
-                (item.data?.startupName || "").toLowerCase();
-
-            const industry =
-                (item.data?.industry || "").toLowerCase();
-
-            return (
-                prompt.includes(query) ||
-                name.includes(query) ||
-                industry.includes(query)
-            );
-
-        });
-
-        return res.status(200).json({
-
-            success: true,
-
-            total: results.length,
-
-            startups: results
-
-        });
-
-    } catch (error) {
-
-        console.error(error);
-
-        return res.status(500).json({
-
-            success: false,
-
-            message: "Search failed.",
-
-            error: error.message
-
-        });
-
-    }
-
-});
-
-
-// ======================================================
-// GET /api/startup/stats
-// ======================================================
-
-router.get("/stats/summary", (req, res) => {
-
-    try {
-
-        const database = loadDatabase();
-
-        const stats = {
-
-            totalStartups: database.length,
-
-            today: database.filter(item => {
-
-                const created =
-                    new Date(item.createdAt).toDateString();
-
-                const today =
-                    new Date().toDateString();
-
-                return created === today;
-
-            }).length
-
-        };
-
-        return res.status(200).json({
-
-            success: true,
-
-            stats
-
-        });
-
-    } catch (error) {
-
-        console.error(error);
-
-        return res.status(500).json({
-
-            success: false,
-
-            message: "Unable to generate statistics.",
-
-            error: error.message
-
-        });
-
-    }
-
-});
 module.exports = router;

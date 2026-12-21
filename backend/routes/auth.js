@@ -1,72 +1,60 @@
 const express = require("express");
-const admin = require("firebase-admin");
+const { getAdmin } = require("../../firebase/firebaseAdmin");
 
 const router = express.Router();
 
-/**
- * Verify Firebase ID Token
- */
+function firebaseUnavailable(res) {
+    return res.status(503).json({
+        success: false,
+        message: "Firebase Admin is not configured. Set FIREBASE_SERVICE_ACCOUNT_JSON or GOOGLE_APPLICATION_CREDENTIALS on the server."
+    });
+}
+
 router.post("/verify", async (req, res) => {
     try {
-        const { idToken } = req.body;
-
-        if (!idToken) {
-            return res.status(400).json({
-                success: false,
-                message: "ID Token is required"
-            });
+        const { idToken } = req.body || {};
+        if (typeof idToken !== "string" || !idToken.trim()) {
+            return res.status(400).json({ success: false, message: "ID token is required." });
         }
-
+        const admin = getAdmin();
+        if (!admin) return firebaseUnavailable(res);
         const decodedToken = await admin.auth().verifyIdToken(idToken);
-
-        res.json({
+        return res.json({
             success: true,
             uid: decodedToken.uid,
-            email: decodedToken.email,
+            email: decodedToken.email || null,
             name: decodedToken.name || "",
-            message: "User verified successfully"
+            message: "User verified successfully."
         });
-
-    } catch (err) {
-        console.error(err);
-
-        res.status(401).json({
-            success: false,
-            message: "Invalid or expired token"
-        });
+    } catch (error) {
+        console.error("[AgentX Auth] Token verification failed:", error.message);
+        return res.status(401).json({ success: false, message: "Invalid or expired Firebase ID token." });
     }
 });
 
-/**
- * Get User Details
- */
 router.get("/user/:uid", async (req, res) => {
     try {
+        const admin = getAdmin();
+        if (!admin) return firebaseUnavailable(res);
         const user = await admin.auth().getUser(req.params.uid);
-
-        res.json({
+        return res.json({
             success: true,
-            user
+            user: {
+                uid: user.uid,
+                email: user.email || null,
+                displayName: user.displayName || "",
+                emailVerified: user.emailVerified,
+                disabled: user.disabled
+            }
         });
-
-    } catch (err) {
-        console.error(err);
-
-        res.status(404).json({
-            success: false,
-            message: "User not found"
-        });
+    } catch (error) {
+        console.error("[AgentX Auth] User lookup failed:", error.message);
+        return res.status(404).json({ success: false, message: "User not found." });
     }
 });
 
-/**
- * Health Check
- */
 router.get("/", (req, res) => {
-    res.json({
-        success: true,
-        message: "Authentication API Running"
-    });
+    res.json({ success: true, message: "Authentication API running." });
 });
 
 module.exports = router;

@@ -1,102 +1,45 @@
-const runDocker = require("../sandbox/dockerRunner");
+const runDocker = require("../sandbox/runner");
 const analyzeError = require("./errorAnalyzer");
 const fixCode = require("./codeFixer");
 
-
-async function retryAgent(code, language, maxRetries = 5) {
-
-    let attempt = 0;
+async function retryAgent(code, language = "javascript", maxRetries = 3) {
+    if (language.toLowerCase() !== "javascript" && language.toLowerCase() !== "js") {
+        throw new Error("The current sandbox supports JavaScript only.");
+    }
     let currentCode = code;
+    const attemptsAllowed = Math.max(1, Math.min(3, Number(maxRetries) || 3));
 
-
-    while(attempt < maxRetries){
-
-        console.log(
-            `🔄 Attempt ${attempt + 1}/${maxRetries}`
-        );
-
-
-        // Run code
-        const result = await runDocker(
-            currentCode,
-            language
-        );
-
-
-        // Success
-        if(result.success){
-
+    for (let attempt = 1; attempt <= attemptsAllowed; attempt += 1) {
+        const result = await runDocker(currentCode);
+        if (result.success) {
             return {
-
-                success:true,
-
-                message:
-                "Code executed successfully",
-
-                code:currentCode,
-
-                attempts:attempt + 1
+                success: true,
+                message: "Code executed successfully.",
+                code: currentCode,
+                output: result.output,
+                attempts: attempt
+            };
+        }
+        if (attempt === attemptsAllowed) {
+            return {
+                success: false,
+                message: "Maximum retry limit reached.",
+                code: currentCode,
+                logs: result.logs,
+                attempts: attempt
             };
         }
 
-
-
-        console.log(
-            "❌ Error detected:",
-            result.logs
-        );
-
-
-
-        // Analyze error
-
-        const analysis =
-        await analyzeError(
-            result.logs,
-            currentCode,
-            language
-        );
-
-
-
-        console.log(
-            "AI Fix:",
-            analysis
-        );
-
-
-
-        // Generate fixed code
-
-        currentCode =
-        await fixCode(
-            currentCode,
-            analysis,
-            language
-        );
-
-
-
-        attempt++;
-
+        const analysis = await analyzeError(result.logs, currentCode, language);
+        const proposedFix = await fixCode(currentCode, analysis, language);
+        if (typeof proposedFix !== "string" || !proposedFix.trim()) {
+            throw new Error("AI code fixer returned an empty result.");
+        }
+        currentCode = proposedFix
+            .replace(/^```(?:javascript|js)?\s*/i, "")
+            .replace(/\s*```$/, "")
+            .trim();
     }
-
-
-
-    return {
-
-        success:false,
-
-        message:
-        "Maximum retry limit reached",
-
-        code:currentCode,
-
-        attempts:maxRetries
-
-    };
-
 }
-
 
 module.exports = retryAgent;

@@ -1,20 +1,34 @@
 const admin = require("firebase-admin");
-const path = require("path");
 
-// Path to your Firebase service account key
-const serviceAccount = require(path.join(__dirname, "serviceAccountKey.json"));
+function initializeFirebaseAdmin() {
+    if (admin.apps.length) return admin;
 
-if (!admin.apps.length) {
-    admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount)
-    });
+    const rawServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+    if (rawServiceAccount) {
+        let serviceAccount;
+        try {
+            serviceAccount = JSON.parse(rawServiceAccount);
+        } catch (error) {
+            throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON must contain valid JSON.");
+        }
+        admin.initializeApp({
+            credential: admin.credential.cert(serviceAccount)
+        });
+        return admin;
+    }
+
+    if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+        admin.initializeApp({
+            credential: admin.credential.applicationDefault()
+        });
+        return admin;
+    }
+
+    return null;
 }
 
-const db = admin.firestore();
-const auth = admin.auth();
+function getAdmin() {
+    return initializeFirebaseAdmin();
+}
 
-module.exports = {
-    admin,
-    db,
-    auth
-};
+module.exports = { admin, getAdmin };
