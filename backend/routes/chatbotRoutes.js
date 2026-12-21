@@ -1,82 +1,33 @@
-const express=require("express");
+const express = require("express");
+const chatbot = require("../chatbot/chatbotAgent");
+const memory = require("../chatbot/memory");
+const detectLanguage = require("../chatbot/language");
 
-const router=express.Router();
+const router = express.Router();
 
-const chatbot=require("../chatbot/chatbotAgent");
+router.post("/chat", async (req, res, next) => {
+    try {
+        const { message, startup, userId = "guest", lang = "English" } = req.body || {};
+        if (typeof message !== "string" || !message.trim()) {
+            return res.status(400).json({ success: false, message: "Message is required." });
+        }
+        if (message.length > 6000) {
+            return res.status(413).json({ success: false, message: "Message is too long." });
+        }
+        if (startup !== undefined && (startup === null || typeof startup !== "object" || Array.isArray(startup))) {
+            return res.status(400).json({ success: false, message: "Startup context must be an object." });
+        }
 
-const memory=require("../chatbot/memory");
+        const safeUserId = typeof userId === "string" && userId.trim()
+            ? userId.trim().slice(0, 128)
+            : "guest";
+        const response = await chatbot(message.trim(), startup || {}, detectLanguage(lang));
+        memory.saveMemory(safeUserId, message.trim(), response);
 
-const language=require("../chatbot/language");
-
-
-
-router.post("/chat",async(req,res)=>{
-
-
-try{
-
-
-const {
-
-message,
-startup,
-userId,
-lang
-
-}=req.body;
-
-
-
-const response=await chatbot(
-
-message,
-
-startup,
-
-language(lang)
-
-);
-
-
-
-memory.saveMemory(
-
-userId,
-
-message,
-
-response
-
-);
-
-
-
-res.json({
-
-success:true,
-
-reply:response
-
+        return res.json({ success: true, reply: response });
+    } catch (error) {
+        next(error);
+    }
 });
 
-
-}
-
-catch(error){
-
-res.status(500)
-.json({
-
-error:error.message
-
-});
-
-
-}
-
-
-
-});
-
-
-module.exports=router;
+module.exports = router;
