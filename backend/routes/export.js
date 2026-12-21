@@ -1,23 +1,17 @@
 const express = require("express");
+const generatePDF = require("../exports/pdf");
+
 const router = express.Router();
 
-const pdf = require("../exports/pdf");
-
-// PDF Export
-router.post("/pdf", async (req, res) => {
+router.post("/pdf", (req, res, next) => {
     try {
-        const file = await pdf.generate(req.body);
-
-        res.json({
-            success: true,
-            file
-        });
-
-    } catch (err) {
-        res.status(500).json({
-            success: false,
-            message: "PDF export failed."
-        });
+        const startupData = req.body?.startup || req.body?.data || req.body;
+        if (!startupData || typeof startupData !== "object" || Array.isArray(startupData)) {
+            return res.status(400).json({ success: false, message: "Startup report data is required." });
+        }
+        generatePDF(startupData, res);
+    } catch (error) {
+        next(error);
     }
 });
 
