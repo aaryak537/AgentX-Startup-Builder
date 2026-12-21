@@ -1,62 +1,52 @@
 const axios = require("axios");
 const MODELS = require("./models");
 
-const OPENROUTER_API_KEY =process.env.OPENROUTER_API_KEY;
-
 const BASE_URL = "https://openrouter.ai/api/v1/chat/completions";
-console.log("API Key Loaded:", !!process.env.OPENROUTER_API_KEY);
-/**
- * Generate AI response
- * @param {string} prompt
- * @param {string} model
- * @returns {Promise<string>}
- */
-async function askAI(prompt, model = MODELS.DEFAULT_MODEL) {
-    try {
 
-        const response = await axios.post(
-            BASE_URL,
-            {
-                model,
+async function askAI(prompt, model = MODELS.DEFAULT_MODEL, options = {}) {
+    const apiKey = process.env.OPENROUTER_API_KEY;
 
-                messages: [
-                    {
-                        role: "system",
-                        content:
-                            "You are AgentX AI, an expert startup consultant."
-                    },
-                    {
-                        role: "user",
-                        content: prompt
-                    }
-                ],
-
-                temperature: 0.7,
-
-                max_tokens: 3000
-            },
-            {
-                headers: {
-                    Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-                    "Content-Type": "application/json"
-                }
-            }
-        );
-
-        return response.data.choices[0].message.content;
-
-    } catch (error) {
-
-        console.error("OpenRouter Error:");
-
-        if (error.response) {
-            console.error(error.response.data);
-        } else {
-            console.error(error.message);
-        }
-
-        return "Unable to generate AI response.";
+    if (!apiKey) {
+        const error = new Error("OPENROUTER_API_KEY is not configured.");
+        error.code = "AI_NOT_CONFIGURED";
+        throw error;
     }
+    if (typeof prompt !== "string" || !prompt.trim()) {
+        throw new Error("AI prompt must be a non-empty string.");
+    }
+
+    const response = await axios.post(
+        BASE_URL,
+        {
+            model,
+            messages: [
+                {
+                    role: "system",
+                    content: "You are AgentX AI, an expert startup-building assistant. Give practical, clearly structured, evidence-conscious advice. Clearly label assumptions and never invent verified market data."
+                },
+                { role: "user", content: prompt }
+            ],
+            temperature: options.temperature ?? 0.65,
+            max_tokens: options.maxTokens ?? 3000
+        },
+        {
+            timeout: options.timeout ?? 90000,
+            headers: {
+                Authorization: `Bearer ${apiKey}`,
+                "Content-Type": "application/json",
+                "X-OpenRouter-Title": "AgentX Startup Builder",
+                ...(process.env.OPENROUTER_SITE_URL
+                    ? { "HTTP-Referer": process.env.OPENROUTER_SITE_URL }
+                    : {})
+            }
+        }
+    );
+
+    const content = response.data?.choices?.[0]?.message?.content;
+    if (typeof content !== "string" || !content.trim()) {
+        throw new Error("The AI provider returned an empty response.");
+    }
+    return content.trim();
 }
 
 module.exports = askAI;
