@@ -4,9 +4,6 @@ import {
   signOut
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-// Avoid briefly displaying private workspace content before Firebase restores the session.
-document.documentElement.style.visibility = "hidden";
-
 onAuthStateChanged(auth, (user) => {
   if (!user) {
     const page = location.pathname.split("/").pop() || "overview.html";
@@ -17,7 +14,6 @@ onAuthStateChanged(auth, (user) => {
   }
 
   document.documentElement.dataset.authenticated = "true";
-  document.documentElement.style.visibility = "visible";
   document.dispatchEvent(new CustomEvent("agentx:authenticated", {
     detail: { uid: user.uid }
   }));
