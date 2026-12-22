@@ -9,7 +9,8 @@ import {
   browserLocalPersistence,
   browserSessionPersistence,
   updateProfile,
-  signOut
+  signOut,
+  onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const byId = (id) => document.getElementById(id);
@@ -40,13 +41,19 @@ const friendlyError = (error) => {
 
 const safeReturnPath = () => {
   const requested = new URLSearchParams(location.search).get("returnTo");
-  if (!requested || !requested.endsWith(".html") || requested.startsWith("//") || requested.includes("://")) {
+  const allowed = new Set(["overview.html", "dashboard.html", "branding.html", "financial.html", "kit.html"]);
+  if (!allowed.has(requested)) {
     return "overview.html";
   }
   return requested;
 };
 
 const goToWorkspace = () => location.replace(safeReturnPath());
+
+// If a signed-in user opens the login or signup page, send them to the workspace.
+onAuthStateChanged(auth, (user) => {
+  if (user && (loginForm || signupForm)) goToWorkspace();
+});
 
 const loginForm = byId("loginForm");
 if (loginForm) {
