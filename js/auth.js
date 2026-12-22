@@ -5,6 +5,9 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
   sendPasswordResetEmail,
+  setPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
   updateProfile,
   signOut
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -57,6 +60,8 @@ if (loginForm) {
     if (submit) submit.disabled = true;
     setStatus("Signing you in…");
     try {
+      const remember = loginForm.querySelector('input[type="checkbox"]')?.checked ?? true;
+      await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
       await signInWithEmailAndPassword(auth, email, password);
       goToWorkspace();
     } catch (error) {
@@ -82,6 +87,7 @@ if (signupForm) {
     if (submit) submit.disabled = true;
     setStatus("Creating your account…");
     try {
+      await setPersistence(auth, browserLocalPersistence);
       const credential = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(credential.user, { displayName: name });
       goToWorkspace();
