@@ -12,7 +12,7 @@ app.disable("x-powered-by");
 app.use(cors({
     origin: process.env.CORS_ORIGIN
         ? process.env.CORS_ORIGIN.split(",").map(value => value.trim())
-        : true,
+        : false,
     credentials: true
 }));
 app.use(express.json({ limit: "2mb" }));
