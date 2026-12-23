@@ -1,7 +1,9 @@
 const express = require("express");
 const generatePDF = require("../exports/pdf");
+const requireAuth = require("../middleware/requireAuth");
 
 const router = express.Router();
+router.use(requireAuth);
 
 router.post("/pdf", (req, res, next) => {
     try {
