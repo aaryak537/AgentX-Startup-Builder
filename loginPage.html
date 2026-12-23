@@ -45,11 +45,12 @@
                     Continue building your startup with AI-powered agents.
                 </p>
             </div>
-            <form>
+            <form id="loginForm" novalidate>
                 <div class="input-group">
                     <label>Email Address</label>
                     <input
                         type="email"
+                        id="email" name="email" autocomplete="email"
                         placeholder="Enter your email"
                         required>
                 </div>
@@ -57,6 +58,7 @@
                     <label>Password</label>
                     <input
                         type="password"
+                        id="password" name="password" autocomplete="current-password"
                         placeholder="Enter your password"
                         required>
                 </div>
@@ -69,16 +71,12 @@
                         Forgot Password?
                     </a>
                 </div>
-                <button
-                    type="submit"
-                    class="btn-primary full-width"><a href="overview.html">
-                    Login</a>
-                </button>
+                <button type="submit" id="loginBtn" class="btn-primary full-width">Login</button>
             </form>
             <div class="divider">
                 <span>OR</span>
             </div>
-            <button class="google-btn">
+            <button type="button" id="googleLoginBtn" class="google-btn">
                 <img
                     src="images/google.png" alt="googleLogo"
                     width="20" height="20">
@@ -93,7 +91,6 @@
         </div>
     </section>
 
-    <script src="engine.js">window.location.href ="overview.html";</script>
-        <script src="script.js"></script>
+    <script type="module" src="firebase/Authentication.js"></script>
 </body>
 </html>
