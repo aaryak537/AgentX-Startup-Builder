@@ -1,469 +1,100 @@
 # 🚀 AgentX Startup Builder
 
-<p align="center">
-  <img src="images/agentX.jpeg" alt="AgentX Logo" width="180"/>
-</p>
+AgentX turns a startup idea into structured AI-generated planning material using specialist agents.
 
-<h3 align="center">
-One Prompt. Complete Startup.
-</h3>
+## Current features
 
-<p align="center">
-AI-powered Multi-Agent Startup Generator that transforms an idea into a complete business in minutes.
-</p>
+- Firebase email/password signup and login, Google sign-in, and password reset.
+- Authenticated Express API using Firebase ID-token verification.
+- 12 specialist AI agents orchestrated through OpenRouter.
+- Per-user generated startup records (JSON-file storage in the current backend).
+- Startup assistant with short-lived in-memory conversation history.
+- PDF report export and JavaScript sandbox endpoint.
+- Existing multi-page AgentX interface, plus a responsive multi-agent generation workspace.
 
----
+## Requirements
 
-## 🌟 Overview
+- Node.js 18 or newer
+- npm
+- A Firebase project with Authentication enabled
+- An OpenRouter API key
+- Firebase Admin service-account credentials for the backend
 
-AgentX Startup Builder is an AI-powered multi-agent platform built for entrepreneurs, students, and innovators.
+## Local setup
 
-Instead of manually researching, planning, branding, and marketing a startup, users simply enter **one startup idea**.
-
-Our AI agents collaborate to generate an entire startup package including:
-
-- 📊 Market Research
-- 🎨 Branding
-- 💼 Business Plan
-- 💰 Financial Forecast
-- 📢 Marketing Strategy
-- 📱 Social Media Campaign
-- 🌐 Website Content
-- 🎤 Investor Pitch Deck
-- 🧠 AI Startup Assistant
-
----
-
-# ✨ Features
-
-## 🤖 Multi-Agent AI System
-
-Each AI agent specializes in one business domain.
-
-- 🔍 Market Research Agent
-- 🎨 Branding Agent
-- 💼 Business Planning Agent
-- 💵 Financial Agent
-- 📈 Marketing Agent
-- 📱 Social Media Agent
-- 🌐 Website Generator Agent
-- 🛡 Risk Analysis Agent
-- 🧠 Startup Advisor Agent
-- 💬 AI Startup Chatbot
-
----
-
-## 🧠 AI Startup Chatbot
-
-Supports:
-
-- Startup Q&A
-- Business Advice
-- 10+ Languages
-- Startup Context Memory
-- Voice Commands
-- Floating Assistant
-
----
-
-## 🧪 Self-Correcting AI Code Generator
-
-Our autonomous coding agent can:
-
-- Generate Code
-- Execute inside Docker Sandbox
-- Parse Runtime Errors
-- Retry Automatically
-- Fix Bugs
-- Improve Code Quality
-
----
-
-## 🎙 Voice Command Navigation
-
-Navigate the website using voice.
-
-Examples:
-
-- "Open Dashboard"
-- "Generate Branding"
-- "Go to Financial Plan"
-- "Create Business Plan"
-
----
-
-## 📈 AI Generated Reports
-
-Generate:
-
-- SWOT Analysis
-- Competitor Analysis
-- Revenue Prediction
-- Market Size
-- Customer Personas
-- Pricing Strategy
-- Launch Roadmap
-
----
-
-## 📄 Export Options
-
-- PDF Reports
-- Startup Summary
-- Business Plan
-- Branding Guide
-- Financial Reports
-
----
-
-# 🏗 Architecture
-
-```
-                User
-                  │
-                  ▼
-          Startup Idea Input
-                  │
-                  ▼
-        Multi-Agent Orchestrator
-                  │
-────────────────────────────────────────────
-│         │         │         │            │
-▼         ▼         ▼         ▼            ▼
-
-Market   Branding Business Finance Marketing
-
-▼         ▼         ▼         ▼            ▼
-
-Research Logo     Plan     Forecast Campaign
-
-────────────────────────────────────────────
-
-                  │
-                  ▼
-
-      AI Startup Knowledge Base
-
-                  │
-                  ▼
-
-        Final Startup Report
-```
-
----
-
-# 🖥 Tech Stack
-
-### Frontend
-
-- HTML5
-- CSS3
-- JavaScript
-
-### Backend
-
-- Node.js
-- Express.js
-
-### AI
-
-- OpenRouter API
-- Multi-Agent Architecture
-- Prompt Engineering
-
-### Database
-
-- Firebase Authentication
-- Firestore Database
-
-### Deployment
-
-- Netlify
-- GitHub
-
-### Tools
-
-- Docker
-- Git
-- GitHub
-- VS Code
-
----
-
-# 📂 Project Structure
-
-```
-AgentX-Startup-Builder/
-
-│
-├── index.html
-├── loginPage.html
-├── signupPage.html
-├── about.html
-├── contact.html
-├── features.html
-├── overview.html
-├── dashboard.html
-├── branding.html
-├── fininacial.httml
-├── kit.html
-│
-├── style.css
-├── workspace.css
-├── animation.css
-│
-├── js/
-│    ├── Overview.js
-│    ├── dashboard.js
-│    ├── Kit.js
-│    ├── financial.js
-│    ├── Save.js
-│    ├── startupID.js
-|
-├── backend/
-│    ├── ai/
-│    ├── chatbot/
-│    ├── database/
-│    ├── routes/
-│    ├── sandbox/
-│         ├── temp/
-│              ├── DockerFile
-│              ├── runner.js
-│    ├── exports/
-│         ├── pdf.js
-│    ├── agents/
-│       ├── brandingAgent.js
-│       ├── marketResearch.js
-│       ├── financeAgent.js
-│       ├── marketingAgent.js
-│       ├── websiteAgent.js
-│       ├── chatbotAgent.js
-│       └── orchestrator.js
-│
-│
-├── images/
-│    ├── agentX.jpeg
-│    ├── logo.jpeg
-│    ├── google.png
-│    
-├── firebase/
-│    ├── firebaseConfig.js
-│    ├── firebaseAdmin.js
-│    ├──Authentication.js
-│
-├── package.json
-│
-└── README.md
-```
-
----
-
-# 🚀 Installation
-
-## Clone Repository
+1. Clone the repository and install dependencies:
 
 ```bash
 git clone https://github.com/aaryak537/AgentX-Startup-Builder.git
-```
-
----
-
-## Enter Project
-
-```bash
 cd AgentX-Startup-Builder
-```
-
----
-
-## Install Dependencies
-
-```bash
 npm install
 ```
 
----
+2. Create your environment file:
 
+```bash
+cp .env.example .env
+```
 
-## Run Project
+3. Set `OPENROUTER_API_KEY` in `.env`.
+
+4. Configure Firebase Authentication:
+   - Enable Email/Password and Google providers in Firebase Console.
+   - Add your local host and deployed domain to Firebase Authentication's authorized domains.
+   - The browser configuration is in `firebase/firebaseConfig.js`; use your own Firebase project's web-app configuration if deploying to another project.
+
+5. Configure Firebase Admin on the server. Set ONE of:
+   - `FIREBASE_SERVICE_ACCOUNT_JSON`: the service-account JSON as a single-line environment value, or
+   - `GOOGLE_APPLICATION_CREDENTIALS`: an absolute path to a service-account file stored outside this repository.
+
+6. Start the server:
 
 ```bash
 npm start
 ```
 
-or
+Open http://localhost:3000.
 
-```bash
-node backend/server.js
+## Main routes
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/api/health` | Backend and configuration status |
+| POST | `/api/auth/verify` | Verify a Firebase ID token |
+| GET | `/api/auth/user/:uid` | Read the signed-in user's own profile |
+| POST | `/api/agents/generate` | Run the specialist startup agents |
+| GET | `/api/agents/status` | AI agent service status |
+| POST | `/api/chat` | Authenticated startup assistant |
+| POST | `/api/export/pdf` | Export a supplied startup report as PDF |
+| POST | `/api/code/run` | Run JavaScript in the configured sandbox |
+
+Protected routes require:
+
+```
+Authorization: Bearer <Firebase ID token>
 ```
 
----
-
-# 📸 Screenshots
-
-- Landing Page
-- Dashboard
-- Startup Overview
-- Branding Page
-- Financial Dashboard
-- AI Chatbot
-- Voice Navigation
-
-
----
-
-# 🎯 Hackathon Innovation
-
-## Problem
-
-Starting a business requires expertise in:
-
-- Finance
-- Marketing
-- Branding
-- Research
-- Strategy
-
-Most beginners don't know where to start.
-
----
-
-## Solution
-
-AgentX automates the entire startup creation process using autonomous AI agents.
-
-Users simply enter:
-
-> "I want to start a bakery."
-
-Within minutes AgentX generates:
-
-- Business Name
-- Logo
-- Branding
-- Business Plan
-- Financial Forecast
-- Marketing Strategy
-- Website Content
-- Social Posts
-- Investor Pitch
-
----
-
-# 🔥 Unique Features
-
-✅ Multi-Agent AI Architecture
-
-✅ Autonomous Planning
-
-✅ Self-Debugging Code Agent
-
-✅ Docker Sandbox Testing
-
-✅ AI Startup Chatbot
-
-✅ Voice Navigation
-
-✅ Live AI Progress
-
-✅ Business Report Generation
-
-✅ Startup Scoring
-
----
-
-# 📊 Future Roadmap
-
-### Short-Term
-
-- AI Pitch Deck Generator
-- Investor Matching
-- Team Builder
-- Startup Analytics
-- Business Model Canvas
-
-### Long-Term
-
-- AI Startup Marketplace
-- Funding Recommendations
-- Patent Assistant
-- Legal Documentation
-- Global Startup Community
-- Mobile App
-- AI Business Coach
-
----
-
-# 👥 Team AgentX
-
-### Team Name
-
-**AgentX**
-
-### Members
-
-- Aarya Kadam
-- Anushka Khengare
-
----
-
-# 🏆 Built For
-
-Next-Gen AI Hackathon 2026
-
-Domain:
-**Agentic AI**
-
----
-
-# 🤝 Contributing
-
-Contributions are welcome!
-
-1. Fork the project
-2. Create your feature branch
-
-```bash
-git checkout -b feature-name
-```
-
-3. Commit changes
-
-```bash
-git commit -m "Added new feature"
-```
-
-4. Push
-
-```bash
-git push origin feature-name
-```
-
-5. Open Pull Request
-
----
-
-# 📜 License
-
-This project is licensed under the MIT License.
-
----
-
-# 💙 Acknowledgements
-
-- OpenRouter
-- Firebase
-- Node.js
-- Express.js
-- GitHub
-- Netlify
-
----
-
-<p align="center">
-
-⭐ If you like this project, give it a star!
-
-Made with ❤️ by Team AgentX
-
-</p>
+## Important configuration and deployment notes
+
+- Never commit `.env`, Firebase service-account files, or API keys.
+- AI output is planning assistance, not independently verified market research, legal advice, or guaranteed financial forecasts. Verify claims before making business decisions.
+- The current startup database is a JSON file under `backend/database`; it is suitable for local development, but it is not durable storage on many serverless or ephemeral hosting platforms. Use Firestore or another managed database before production deployment.
+- Chat history is held in server memory and is cleared when the backend restarts. It is intentionally bounded; it is not permanent chat storage.
+- Configure `CORS_ORIGIN` to the exact frontend origin(s) only when the frontend is hosted separately. Same-origin hosting does not require a permissive CORS policy.
+- The code execution endpoint requires Docker to be installed and available to the backend process.
+
+## Project structure
+
+- `index.html`, `loginPage.html`, `signupPage.html`: public pages and authentication.
+- `agent-workspace.html`: AI generation workspace.
+- `overview.html`, `dashboard.html`, `branding.html`, `financial.html`, `kit.html`: startup workspace pages.
+- `firebase/`: browser Firebase configuration and server Firebase Admin initialization.
+- `backend/agents/`: specialist agents and orchestration.
+- `backend/routes/`: authenticated API routes.
+- `backend/chatbot/`: assistant and conversation memory.
+- `backend/exports/`: PDF generation.
+- `chatbot/`: floating assistant interface.
+
+## Team
+
+**AgentX** — Aarya Kadam and Anushka Khengare.
