@@ -2,12 +2,14 @@ const express = require("express");
 const chatbot = require("../chatbot/chatbotAgent");
 const memory = require("../chatbot/memory");
 const detectLanguage = require("../chatbot/language");
+const requireAuth = require("../middleware/requireAuth");
 
 const router = express.Router();
+router.use(requireAuth);
 
 router.post("/chat", async (req, res, next) => {
     try {
-        const { message, startup, userId = "guest", lang = "English" } = req.body || {};
+        const { message, startup, lang = "English" } = req.body || {};
         if (typeof message !== "string" || !message.trim()) {
             return res.status(400).json({ success: false, message: "Message is required." });
         }
@@ -18,11 +20,10 @@ router.post("/chat", async (req, res, next) => {
             return res.status(400).json({ success: false, message: "Startup context must be an object." });
         }
 
-        const safeUserId = typeof userId === "string" && userId.trim()
-            ? userId.trim().slice(0, 128)
-            : "guest";
-        const response = await chatbot(message.trim(), startup || {}, detectLanguage(lang));
-        memory.saveMemory(safeUserId, message.trim(), response);
+        const uid = req.user.uid;
+        const history = memory.getMemory(uid).slice(-8);
+        const response = await chatbot(message.trim(), startup || {}, detectLanguage(lang), history);
+        memory.saveMemory(uid, message.trim(), response);
 
         return res.json({ success: true, reply: response });
     } catch (error) {
