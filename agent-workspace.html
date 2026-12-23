@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Startup Workspace | AgentX</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="workspace.css">
+<link rel="stylesheet" href="animation.css">
+<style>
+.agent-run-main{max-width:1200px;margin:0 auto;padding:34px 28px}
+.agent-run-top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:26px}
+.agent-run-top h1{margin:0;font-size:clamp(1.5rem,3vw,2.2rem)}
+.agent-run-idea,.agent-run-card{background:rgba(255,255,255,.045);border:1px solid rgba(148,163,184,.18);border-radius:18px;padding:20px}
+.agent-run-idea{margin-bottom:22px;color:var(--text-dim);line-height:1.6}
+.agent-run-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.agent-run-card h3{margin:0 0 12px;font-size:1rem}
+.agent-run-card pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.88rem;line-height:1.65;color:var(--text-dim);margin:0}
+.agent-run-status{font-size:.78rem;color:var(--text-dim);margin-bottom:10px}
+.agent-run-error{color:#fca5a5}
+.agent-run-actions{display:flex;gap:10px;flex-wrap:wrap}
+.agent-run-message{padding:16px;border-radius:12px;background:rgba(59,130,246,.1);margin:18px 0}
+@media(max-width:720px){.agent-run-main{padding:22px 14px}.agent-run-grid{grid-template-columns:1fr}.agent-run-top{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body class="workspace-body">
+<div class="workspace-shell">
+<aside class="ws-sidebar">
+<div class="logo-circle"><div class="logo"><img src="images/logo.jpeg" alt="AgentX Logo"></div></div>
+<nav class="ws-nav">
+<a href="index.html" aria-label="Home"><span class="tip">Home</span></a>
+<a href="agent-workspace.html" class="active" aria-label="AI Workspace"><span class="tip">AI Workspace</span></a>
+<a href="overview.html" aria-label="Overview"><span class="tip">Overview</span></a>
+</nav>
+<a href="index.html" class="ws-logout" title="Back to home">↩</a>
+</aside>
+<main class="ws-main">
+<div class="agent-run-main">
+<div class="agent-run-top">
+<div><span class="badge">🚀 AgentX Multi-Agent Studio</span><h1>Your startup, built by AI</h1></div>
+<div class="agent-run-actions"><a class="ws-pill-btn" href="index.html">New idea</a><a class="ws-pill-btn primary" href="overview.html">Open overview</a></div>
+</div>
+<div id="idea" class="agent-run-idea">Preparing your startup idea…</div>
+<div id="message" class="agent-run-message" role="status" aria-live="polite">Connecting to AgentX agents…</div>
+<div id="results" class="agent-run-grid"></div>
+</div>
+</main>
+</div>
+<script type="module" src="js/agentWorkspace.js"></script>
+</body>
+</html>
