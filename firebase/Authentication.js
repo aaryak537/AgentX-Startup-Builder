@@ -42,7 +42,8 @@ async function complete(user) {
   await user.reload();
   const token = await user.getIdToken(true);
   sessionStorage.setItem("agentx_id_token", token);
-  window.location.replace("overview.html");
+  const pendingIdea = localStorage.getItem("agentx_pending_idea");
+  window.location.replace(pendingIdea ? "agent-workspace.html" : "overview.html");
 }
 async function google() {
   busy(true);
