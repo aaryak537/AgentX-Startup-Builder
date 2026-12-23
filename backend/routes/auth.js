@@ -1,5 +1,6 @@
 const express = require("express");
 const { getAdmin } = require("../../firebase/firebaseAdmin");
+const requireAuth = require("../middleware/requireAuth");
 
 const router = express.Router();
 
@@ -32,7 +33,10 @@ router.post("/verify", async (req, res) => {
     }
 });
 
-router.get("/user/:uid", async (req, res) => {
+router.get("/user/:uid", requireAuth, async (req, res) => {
+    if (req.params.uid !== req.user.uid) {
+        return res.status(403).json({ success: false, message: "You can only view your own account." });
+    }
     try {
         const admin = getAdmin();
         if (!admin) return firebaseUnavailable(res);
